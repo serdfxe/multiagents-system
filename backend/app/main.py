@@ -1,3 +1,4 @@
+import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -16,13 +17,30 @@ from app.api.routes import (
     transcribe,
 )
 from app.config import get_settings
-from app.db.base import create_all
+from app.db.base import SessionFactory, create_all
+from app.repositories import sessions as sessions_repo
+from app.services.analysis import run_analysis
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await create_all()
-    yield
+    async with SessionFactory() as db:
+        pending_ids = await sessions_repo.list_pending_ids(db)
+    # Resume jobs interrupted by a deployment or process restart.
+    semaphore = asyncio.Semaphore(2)
+
+    async def resume(session_id: int) -> None:
+        async with semaphore:
+            await run_analysis(session_id, get_settings())
+
+    recovery_tasks = [asyncio.create_task(resume(id)) for id in pending_ids]
+    try:
+        yield
+    finally:
+        for task in recovery_tasks:
+            task.cancel()
+        await asyncio.gather(*recovery_tasks, return_exceptions=True)
 
 
 def create_app() -> FastAPI:

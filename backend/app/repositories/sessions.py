@@ -40,6 +40,19 @@ async def list_all(
     return list(result.scalars().all())
 
 
+async def list_pending_ids(session: AsyncSession) -> list[int]:
+    result = await session.execute(
+        select(AnalysisSession.id).where(AnalysisSession.status == "pending")
+    )
+    return list(result.scalars().all())
+
+
+async def mark_failed(session: AsyncSession, record: AnalysisSession) -> None:
+    record.status = "failed"
+    record.trace = {"error": "Не удалось завершить анализ. Попробуйте запустить его снова."}
+    await session.commit()
+
+
 async def save_result(
     session: AsyncSession,
     record: AnalysisSession,

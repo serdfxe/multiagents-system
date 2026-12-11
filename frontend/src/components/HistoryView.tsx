@@ -25,14 +25,24 @@ export default function HistoryView({
   const [error, setError] = useState<string | null>(null);
   const [openingId, setOpeningId] = useState<number | null>(null);
 
-  useEffect(() => {
+  const load = () => {
+    setError(null);
     api
       .listSessions()
       .then(setItems)
       .catch((e) => setError(String(e)));
+  };
+
+  useEffect(() => {
+    load();
   }, []);
 
-  if (error) return <p className="text-sm text-rose-600">{error}</p>;
+  if (error) return (
+    <div className="space-y-3">
+      <p className="text-sm text-rose-600">Не удалось загрузить историю: {error}</p>
+      <button className="btn-ghost" onClick={load}>Повторить</button>
+    </div>
+  );
   if (!items) return <Spinner label="Загрузка истории" />;
 
   if (items.length === 0) {

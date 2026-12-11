@@ -54,12 +54,14 @@ async def test_full_flow(client):
     )
     assert created.status_code == 200
     session = created.json()
-    assert session["status"] == "ready"
+    assert session["status"] == "pending"
+    session_id = session["id"]
+    stored = await client.get(f"/api/sessions/{session_id}")
+    assert stored.json()["status"] == "ready"
+    session = stored.json()
     rows = {r["competency_id"]: r for r in session["scorecard"]["rows"]}
     assert rows["operations"]["sufficiency"] == "no_data"
     assert rows["solution_design"]["disputed"] is True
-
-    session_id = session["id"]
 
     evaluation = await client.get(f"/api/sessions/{session_id}/evaluation")
     assert evaluation.status_code == 200
@@ -106,6 +108,26 @@ async def test_full_flow(client):
     )
     assert audit.status_code == 200
     assert audit.json()["supported"] is False
+
+
+async def test_failed_background_analysis_is_visible_in_history(client, monkeypatch):
+    from app.agents.orchestrator import Orchestrator
+
+    async def fail(*args, **kwargs):
+        raise RuntimeError("Private model error")
+
+    monkeypatch.setattr(Orchestrator, "run", fail)
+    ids = (await client.post("/api/demo/seed")).json()
+    created = await client.post("/api/sessions", json=ids)
+    assert created.status_code == 200
+    assert created.json()["status"] == "pending"
+    session_id = created.json()["id"]
+    stored = (await client.get(f"/api/sessions/{session_id}")).json()
+    assert stored["status"] == "failed"
+    assert "Private model error" not in str(stored)
+    history = (await client.get("/api/sessions")).json()
+    assert history[0]["id"] == session_id
+    assert history[0]["status"] == "failed"
 
 
 async def test_transcribe_mock(client):

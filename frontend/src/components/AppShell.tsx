@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { api } from "../api";
 import type { EvaluationResult, Health, Interview, Session, User } from "../types";
@@ -8,6 +8,7 @@ import HistoryView from "./HistoryView";
 import NextQuestionsView from "./NextQuestionsView";
 import ScorecardView from "./ScorecardView";
 import SetupView from "./SetupView";
+import AnalysisProgress from "./AnalysisProgress";
 
 type Mode = "setup" | "history" | "result";
 type Tab = "scorecard" | "candidate" | "questions" | "evaluation";
@@ -39,6 +40,28 @@ export default function AppShell({
     error: string | null;
   } | null>(null);
   const evaluationRun = useRef(0);
+
+  useEffect(() => {
+    if (!session || session.status !== "pending") return;
+    let active = true;
+    let timer: ReturnType<typeof setTimeout>;
+    const poll = async () => {
+      try {
+        const latest = await api.getSession(session.id);
+        if (!active) return;
+        setSession(latest);
+        if (latest.status !== "pending") return;
+      } catch {
+        // A temporary connection failure does not stop the server-side job.
+      }
+      if (active) timer = setTimeout(poll, 3000);
+    };
+    timer = setTimeout(poll, 3000);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [session?.id, session?.status]);
 
   const resetEvaluation = () => {
     evaluationRun.current += 1;
@@ -132,6 +155,18 @@ export default function AppShell({
               setMode("result");
             }}
           />
+        ) : session.status === "pending" ? (
+          <div className="mx-auto max-w-xl space-y-4">
+            <AnalysisProgress />
+            <p className="text-center text-sm text-slate-500">
+              Анализ сохранён под номером #{session.id}. Можно уйти со страницы и вернуться
+              к нему через историю.
+            </p>
+          </div>
+        ) : session.status === "failed" ? (
+          <div className="card p-6 text-rose-700">
+            {String(session.trace.error || "Не удалось завершить анализ.")}
+          </div>
         ) : (
           <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4">

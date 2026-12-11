@@ -1,11 +1,9 @@
 from copy import deepcopy
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, BackgroundTasks, HTTPException
 
-from app.agents.orchestrator import Orchestrator
 from app.api.deps import CurrentUser, SessionDep, SettingsDep
 from app.db.models import AnalysisSession
-from app.llm.factory import build_llm_client
 from app.repositories import interviews as interviews_repo
 from app.repositories import rubrics as rubrics_repo
 from app.repositories import sessions as sessions_repo
@@ -24,6 +22,7 @@ from app.schemas.session import (
     SessionSummary,
 )
 from app.services.scorecard import apply_dispute, apply_edit, audit_interviewer_claim
+from app.services.analysis import run_analysis
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])
 
@@ -54,6 +53,7 @@ async def _load_context(
 @router.post("", response_model=SessionRead)
 async def create_session(
     payload: SessionCreate,
+    background_tasks: BackgroundTasks,
     session: SessionDep,
     settings: SettingsDep,
     user: CurrentUser,
@@ -68,19 +68,10 @@ async def create_session(
     ):
         raise HTTPException(status_code=404, detail="rubric or interview not found")
 
-    competencies = [Competency(**c) for c in rubric.competencies]
-    episodes = [Episode(**e) for e in interview.episodes]
-
     record = await sessions_repo.create(
         session, rubric.id, interview.id, payload.resume, owner_id=user.id
     )
-    orchestrator = Orchestrator(build_llm_client(settings), settings)
-    scorecard, trace = await orchestrator.run(
-        rubric.role, rubric.level, competencies, episodes, payload.resume
-    )
-    record = await sessions_repo.save_result(
-        session, record, scorecard.model_dump(), trace, status="ready"
-    )
+    background_tasks.add_task(run_analysis, record.id, settings)
     return _to_read(record)
 
 
