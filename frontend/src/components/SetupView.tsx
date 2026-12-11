@@ -160,6 +160,13 @@ export default function SetupView({
           >
             {busy === "demo-product_middle" ? <Spinner /> : "✨ Демо: Product Manager"}
           </button>
+          <button
+            className="btn-ghost"
+            onClick={() => loadDemo("product_edge")}
+            disabled={busy !== null}
+          >
+            {busy === "demo-product_edge" ? <Spinner /> : "🧪 Кейс: сложное интервью PM"}
+          </button>
         </div>
       </div>
 

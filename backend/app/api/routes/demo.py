@@ -22,11 +22,11 @@ async def seed(session: SessionDep, user: CurrentUser) -> SeedResult:
 @router.get("/dataset", response_model=DemoDataset)
 async def dataset(
     user: CurrentUser,
-    name: Literal["classic_ml", "product_middle"] = "classic_ml",
+    name: Literal["classic_ml", "product_middle", "product_edge"] = "classic_ml",
 ) -> DemoDataset:
-    if name == "product_middle":
+    if name in ("product_middle", "product_edge"):
         data = json.loads(
-            (_SEED / "demo_product_middle.json").read_text(encoding="utf-8")
+            (_SEED / f"demo_{name}.json").read_text(encoding="utf-8")
         )
         return DemoDataset(**data)
 
