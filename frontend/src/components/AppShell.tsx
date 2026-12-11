@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { api } from "../api";
-import type { Health, Interview, Session, User } from "../types";
+import type { EvaluationResult, Health, Interview, Session, User } from "../types";
 import CandidateView from "./CandidateView";
 import EvaluationView from "./EvaluationView";
 import HistoryView from "./HistoryView";
@@ -32,8 +32,36 @@ export default function AppShell({
   const [interview, setInterview] = useState<Interview | null>(null);
   const [tab, setTab] = useState<Tab>("scorecard");
   const [mode, setMode] = useState<Mode>("setup");
+  const [evaluation, setEvaluation] = useState<{
+    sessionId: number;
+    result: EvaluationResult | null;
+    busy: boolean;
+    error: string | null;
+  } | null>(null);
+  const evaluationRun = useRef(0);
+
+  const resetEvaluation = () => {
+    evaluationRun.current += 1;
+    setEvaluation(null);
+  };
+
+  const runEvaluation = async (sessionId: number) => {
+    const run = ++evaluationRun.current;
+    setEvaluation({ sessionId, result: null, busy: true, error: null });
+    try {
+      const result = await api.evaluate(sessionId);
+      if (evaluationRun.current === run) {
+        setEvaluation({ sessionId, result, busy: false, error: null });
+      }
+    } catch (e) {
+      if (evaluationRun.current === run) {
+        setEvaluation({ sessionId, result: null, busy: false, error: String(e) });
+      }
+    }
+  };
 
   const startNew = () => {
+    resetEvaluation();
     setSession(null);
     setInterview(null);
     setTab("scorecard");
@@ -41,6 +69,7 @@ export default function AppShell({
   };
 
   const openSession = async (id: number) => {
+    resetEvaluation();
     const loaded = await api.getSession(id);
     const loadedInterview = await api.getInterview(loaded.interview_id);
     setSession(loaded);
@@ -96,6 +125,7 @@ export default function AppShell({
         ) : mode === "setup" || !session || !interview ? (
           <SetupView
             onComplete={(createdSession, createdInterview) => {
+              resetEvaluation();
               setSession(createdSession);
               setInterview(createdInterview);
               setTab("scorecard");
@@ -139,11 +169,27 @@ export default function AppShell({
             </nav>
 
             {tab === "scorecard" && (
-              <ScorecardView session={session} interview={interview} onUpdate={setSession} />
+              <ScorecardView
+                session={session}
+                interview={interview}
+                onUpdate={(updated) => {
+                  resetEvaluation();
+                  setSession(updated);
+                }}
+              />
             )}
             {tab === "candidate" && <CandidateView scorecard={session.scorecard} />}
             {tab === "questions" && <NextQuestionsView scorecard={session.scorecard} />}
-            {tab === "evaluation" && <EvaluationView sessionId={session.id} />}
+            {tab === "evaluation" && (
+              <EvaluationView
+                result={evaluation?.sessionId === session.id
+                  ? evaluation.result
+                  : (session.trace.evaluation as EvaluationResult | undefined) ?? null}
+                busy={evaluation?.sessionId === session.id ? evaluation.busy : false}
+                error={evaluation?.sessionId === session.id ? evaluation.error : null}
+                onRun={() => runEvaluation(session.id)}
+              />
+            )}
           </div>
         )}
       </main>

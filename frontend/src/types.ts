@@ -93,7 +93,6 @@ export interface ApproachMetrics {
   approach: string;
   unsupported_conclusions: number;
   preserved_caveats: number;
-  estimated_human_edits: number;
   rows: number;
   flagged_disputes: number;
 }

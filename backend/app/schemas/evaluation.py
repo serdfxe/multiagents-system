@@ -7,7 +7,6 @@ class ApproachMetrics(BaseModel):
     approach: str
     unsupported_conclusions: int = 0
     preserved_caveats: int = 0
-    estimated_human_edits: int = 0
     rows: int = 0
     flagged_disputes: int = 0
 

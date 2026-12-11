@@ -59,9 +59,17 @@ async def update_scorecard(
     session: AsyncSession, record: AnalysisSession, scorecard: dict[str, Any]
 ) -> AnalysisSession:
     record.scorecard = scorecard
+    record.trace = {k: v for k, v in (record.trace or {}).items() if k != "evaluation"}
     await session.commit()
     await session.refresh(record)
     return record
+
+
+async def save_evaluation(
+    session: AsyncSession, record: AnalysisSession, evaluation: dict[str, Any]
+) -> None:
+    record.trace = {**(record.trace or {}), "evaluation": evaluation}
+    await session.commit()
 
 
 async def add_edit(

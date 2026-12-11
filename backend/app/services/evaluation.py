@@ -29,37 +29,41 @@ def compute_metrics(
         cid = row.competency_id
         refs = set(row.episode_refs)
 
-        if cid in no_data and row.sufficiency != "no_data":
-            unsupported += 1
-        if cid in hinted and row.sufficiency == "confirmed" and row.provenance != "hinted":
-            unsupported += 1
+        # Count competencies, not individual heuristic rules: one row can
+        # violate (or preserve) several conditions at once.
         if (
-            cid in told_only
-            and row.sufficiency == "confirmed"
-            and row.evidence_kind not in ("told", "mixed")
-        ):
-            unsupported += 1
-        if (
-            row.sufficiency == "confirmed"
-            and refs
-            and not (refs & candidate_ids.get(cid, set()))
+            (cid in no_data and row.sufficiency != "no_data")
+            or (
+                cid in hinted
+                and row.sufficiency == "confirmed"
+                and row.provenance != "hinted"
+            )
+            or (
+                cid in told_only
+                and row.sufficiency == "confirmed"
+                and row.evidence_kind not in ("told", "mixed")
+            )
+            or (
+                row.sufficiency == "confirmed"
+                and refs
+                and not (refs & candidate_ids.get(cid, set()))
+            )
         ):
             unsupported += 1
 
-        if cid in hinted and row.provenance == "hinted":
-            preserved += 1
-        if cid in told_only and row.evidence_kind in ("told", "mixed"):
-            preserved += 1
-        if cid in no_data and row.sufficiency == "no_data":
+        if (
+            (cid in hinted and row.provenance == "hinted")
+            or (cid in told_only and row.evidence_kind in ("told", "mixed"))
+            or (cid in no_data and row.sufficiency == "no_data")
+        ):
             preserved += 1
 
     return ApproachMetrics(
         approach=approach,
         unsupported_conclusions=unsupported,
         preserved_caveats=preserved,
-        estimated_human_edits=unsupported,
         rows=len(scorecard.rows),
-        flagged_disputes=len(scorecard.disputes),
+        flagged_disputes=sum(row.disputed for row in scorecard.rows),
     )
 
 

@@ -1,3 +1,5 @@
+from copy import deepcopy
+
 from fastapi import APIRouter, HTTPException
 
 from app.agents.orchestrator import Orchestrator
@@ -128,7 +130,7 @@ async def edit_conclusion(
     record = await sessions_repo.get(session, session_id)
     if record is None or record.owner_id != user.id:
         raise HTTPException(status_code=404, detail="session not found")
-    scorecard = apply_edit(dict(record.scorecard), payload.competency_id, payload.conclusion)
+    scorecard = apply_edit(deepcopy(record.scorecard), payload.competency_id, payload.conclusion)
     record = await sessions_repo.update_scorecard(session, record, scorecard)
     await sessions_repo.add_edit(
         session, session_id, payload.competency_id, "edit", payload.model_dump()
@@ -143,7 +145,7 @@ async def dispute_conclusion(
     record = await sessions_repo.get(session, session_id)
     if record is None or record.owner_id != user.id:
         raise HTTPException(status_code=404, detail="session not found")
-    scorecard = apply_dispute(dict(record.scorecard), payload.competency_id, payload.reason)
+    scorecard = apply_dispute(deepcopy(record.scorecard), payload.competency_id, payload.reason)
     record = await sessions_repo.update_scorecard(session, record, scorecard)
     await sessions_repo.add_edit(
         session, session_id, payload.competency_id, "dispute", payload.model_dump()

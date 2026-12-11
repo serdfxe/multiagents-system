@@ -16,6 +16,7 @@ router = APIRouter(prefix="/sessions", tags=["evaluation"])
 
 
 @router.get("/{session_id}/evaluation", response_model=EvaluationResult)
+@router.post("/{session_id}/evaluation", response_model=EvaluationResult)
 async def evaluate_session(
     session_id: int, session: SessionDep, settings: SettingsDep, user: CurrentUser
 ) -> EvaluationResult:
@@ -24,6 +25,10 @@ async def evaluate_session(
         raise HTTPException(status_code=404, detail="session not found")
     if not record.scorecard:
         raise HTTPException(status_code=409, detail="session has no scorecard yet")
+
+    cached = (record.trace or {}).get("evaluation")
+    if cached:
+        return EvaluationResult.model_validate(cached)
 
     rubric = await rubrics_repo.get(session, record.rubric_id)
     interview = await interviews_repo.get(session, record.interview_id)
@@ -34,11 +39,19 @@ async def evaluate_session(
     episodes = [Episode(**e) for e in interview.episodes]
 
     evaluator = Evaluator(build_llm_client(settings), settings)
-    return await evaluator.run(
+    scorecard = record.scorecard
+    result = await evaluator.run(
         rubric.role,
         rubric.level,
         competencies,
         episodes,
-        Scorecard(**record.scorecard),
+        Scorecard(**scorecard),
         record.resume or "",
     )
+    await session.refresh(record)
+    if record.scorecard != scorecard:
+        raise HTTPException(
+            status_code=409, detail="scorecard changed during evaluation; retry"
+        )
+    await sessions_repo.save_evaluation(session, record, result.model_dump())
+    return result

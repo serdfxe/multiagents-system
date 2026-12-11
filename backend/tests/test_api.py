@@ -65,6 +65,33 @@ async def test_full_flow(client):
         metrics["baseline"]["unsupported_conclusions"]
         > metrics["multi_agent"]["unsupported_conclusions"]
     )
+    stored = await client.get(f"/api/sessions/{session_id}")
+    assert stored.json()["trace"]["evaluation"] == metrics
+    repeated = await client.get(f"/api/sessions/{session_id}/evaluation")
+    assert repeated.json() == metrics
+
+    edited = await client.post(
+        f"/api/sessions/{session_id}/edit",
+        json={"competency_id": "operations", "conclusion": "Уточнено человеком"},
+    )
+    assert "evaluation" not in edited.json()["trace"]
+    persisted_edit = await client.get(f"/api/sessions/{session_id}")
+    assert next(
+        row for row in persisted_edit.json()["scorecard"]["rows"]
+        if row["competency_id"] == "operations"
+    )["conclusion"] == "Уточнено человеком"
+    recalculated = await client.post(f"/api/sessions/{session_id}/evaluation")
+    assert recalculated.status_code == 200
+    assert next(
+        row for row in recalculated.json()["multi_agent_scorecard"]["rows"]
+        if row["competency_id"] == "operations"
+    )["conclusion"] == "Уточнено человеком"
+    disputed = await client.post(
+        f"/api/sessions/{session_id}/dispute",
+        json={"competency_id": "operations", "reason": "Нужно проверить"},
+    )
+    assert disputed.status_code == 200
+    assert "evaluation" not in disputed.json()["trace"]
 
     docx = await client.get(f"/api/sessions/{session_id}/export.docx")
     assert docx.status_code == 200

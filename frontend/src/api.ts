@@ -146,7 +146,7 @@ export const api = {
       body: JSON.stringify({ competency_id, claim }),
     }),
 
-  evaluate: (id: number) => request<EvaluationResult>(`/sessions/${id}/evaluation`),
+  evaluate: (id: number) => request<EvaluationResult>(`/sessions/${id}/evaluation`, { method: "POST" }),
 
   transcribe: (file: File) => upload<TranscribeResult>("/transcribe", file),
 

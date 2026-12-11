@@ -27,7 +27,6 @@ export default function ScorecardSummary({ scorecard }: { scorecard: Scorecard }
   const data = counts.filter((c) => c.value > 0);
   const disputed = rows.filter((r) => r.disputed).length;
   const hinted = rows.filter((r) => r.provenance === "hinted").length;
-  const confirmed = counts[0].value;
 
   return (
     <div className="card p-6">
@@ -57,18 +56,14 @@ export default function ScorecardSummary({ scorecard }: { scorecard: Scorecard }
 
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Stat value={confirmed} label="Подтверждено" tone="text-emerald-600" />
-            <Stat value={hinted} label="После подсказки" tone="text-amber-600" />
+            <Stat value={counts[0].value} label="Подтверждено" tone="text-emerald-600" />
+            <Stat value={counts[1].value} label="Частично" tone="text-amber-600" />
+            <Stat value={counts[2].value} label="Не раскрыто" tone="text-slate-500" />
             <Stat value={counts[3].value} label="Данных нет" tone="text-sky-600" />
-            <Stat value={disputed} label="Спорных" tone="text-rose-600" />
           </div>
-          <div className="flex flex-wrap gap-3">
-            {counts.map((c) => (
-              <span key={c.key} className="flex items-center gap-1.5 text-xs text-slate-500">
-                <span className="h-2.5 w-2.5 rounded-full" style={{ background: c.color }} />
-                {c.label}: {c.value}
-              </span>
-            ))}
+          <div className="flex flex-wrap gap-3 text-xs text-slate-500">
+            <span>Из них после подсказки: {hinted}</span>
+            <span>Помечено спорными: {disputed}</span>
           </div>
         </div>
       </div>
