@@ -95,6 +95,8 @@ TRANSCRIBE_MODEL=whisper-1
 `JWT_SECRET` (длинное случайное значение). Если меняете пароль PostgreSQL,
 задайте `POSTGRES_PASSWORD` и соответствующий `DATABASE_URL` с тем же паролем.
 Внешний HTTP-порт фронтенда в Compose — `8080`; API доступен через `/api` на нём.
+В Timeweb App Platform `frontend` должен оставаться первым сервисом в
+`docker-compose.yml`: платформа направляет основной домен только на первый сервис.
 
 ## Демо-сценарий (для защиты)
 
