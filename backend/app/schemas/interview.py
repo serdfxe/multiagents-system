@@ -15,6 +15,7 @@ class Episode(BaseModel):
 class InterviewCreate(BaseModel):
     title: str
     raw_text: str
+    candidate_name: str = ""
 
 
 class InterviewRead(BaseModel):

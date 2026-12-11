@@ -50,7 +50,15 @@ async function handle<T>(response: Response): Promise<T> {
     throw new Error("Сессия истекла, войдите снова");
   }
   if (!response.ok) {
-    throw new Error((await response.text()) || `Ошибка ${response.status}`);
+    const body = await response.text();
+    let message = body;
+    try {
+      const parsed = JSON.parse(body);
+      if (typeof parsed.detail === "string") message = parsed.detail;
+    } catch {
+      /* Keep the original response if it is not JSON. */
+    }
+    throw new Error(message || `Ошибка ${response.status}`);
   }
   return response.json() as Promise<T>;
 }
@@ -112,7 +120,7 @@ export const api = {
   createRubric: (payload: { role: string; level: string; competencies: Competency[] }) =>
     request<Rubric>("/rubrics", { method: "POST", body: JSON.stringify(payload) }),
 
-  createInterview: (payload: { title: string; raw_text: string }) =>
+  createInterview: (payload: { title: string; raw_text: string; candidate_name?: string }) =>
     request<Interview>("/interviews", {
       method: "POST",
       body: JSON.stringify(payload),

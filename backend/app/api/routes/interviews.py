@@ -20,9 +20,15 @@ def _to_read(record) -> InterviewRead:
 async def create_interview(
     payload: InterviewCreate, session: SessionDep, user: CurrentUser
 ) -> InterviewRead:
-    episodes = parse_transcript(payload.raw_text)
+    episodes = parse_transcript(payload.raw_text, candidate_name=payload.candidate_name)
     if not episodes:
-        raise HTTPException(status_code=422, detail="не удалось разобрать расшифровку")
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "Не нашли реплики. Подойдут строки вида [00:30] Интервьюер: текст "
+                "или 00:30 Имя Фамилия с текстом на следующих строках."
+            ),
+        )
     record = await repo.create(
         session,
         title=payload.title,

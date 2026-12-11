@@ -115,3 +115,21 @@ async def test_transcribe_mock(client):
     body = response.json()
     assert len(body["episodes"]) == 11
     assert "Кандидат" in body["text"]
+
+
+async def test_named_speaker_interview(client):
+    response = await client.post(
+        "/api/interviews",
+        json={
+            "title": "Именованная расшифровка",
+            "candidate_name": "Pavel Petrov",
+            "raw_text": (
+                "00:00 Maria Sokolova\nРасскажу кейс.\n\n"
+                "00:20 Pavel Petrov\nСначала уточню метрику.\n"
+            ),
+        },
+    )
+    assert response.status_code == 200
+    assert [ep["speaker"] for ep in response.json()["episodes"]] == [
+        "interviewer", "candidate"
+    ]

@@ -15,6 +15,11 @@ function emptyCompetency(index: number): Competency {
   };
 }
 
+function nameFromResume(resume: string): string {
+  const firstLine = resume.split("\n", 1)[0].split(/[·|—]/, 1)[0].trim();
+  return /^[\p{L}.-]+(?:\s+[\p{L}.-]+){1,2}$/u.test(firstLine) ? firstLine : "";
+}
+
 function FileButton({
   accept,
   onFile,
@@ -64,6 +69,7 @@ export default function SetupView({
   const [title, setTitle] = useState("Интервью");
   const [transcript, setTranscript] = useState("");
   const [resume, setResume] = useState("");
+  const [candidateName, setCandidateName] = useState("");
   const [mode, setMode] = useState<"text" | "media">("text");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -77,7 +83,7 @@ export default function SetupView({
     try {
       await fn();
     } catch (e) {
-      setError(String(e));
+      setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(null);
     }
@@ -93,6 +99,7 @@ export default function SetupView({
       setTitle(d.title);
       setTranscript(d.transcript);
       setResume(d.resume);
+      setCandidateName("");
       setMode("text");
     });
 
@@ -116,6 +123,7 @@ export default function SetupView({
       const interview = await api.createInterview({
         title: title || "Интервью",
         raw_text: transcript,
+        candidate_name: candidateName.trim() || nameFromResume(resume),
       });
       const session = await api.createSession({
         rubric_id: rubric.id,
@@ -361,6 +369,19 @@ export default function SetupView({
             value={transcript}
             onChange={(e) => setTranscript(e.target.value)}
           />
+        </div>
+        <div>
+          <label className="label">Имя кандидата в расшифровке (если указаны имена)</label>
+          <input
+            className="input"
+            placeholder={nameFromResume(resume) || "например, Pavel Voronin"}
+            value={candidateName}
+            onChange={(e) => setCandidateName(e.target.value)}
+          />
+          <p className="mt-1 text-xs text-slate-500">
+            Если оставить пустым, возьмём имя из первой строки резюме. Это помогает
+            отличить кандидата от интервьюера в расшифровке вида «00:00 Имя Фамилия».
+          </p>
         </div>
       </section>
 
