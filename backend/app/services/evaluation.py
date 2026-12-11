@@ -86,7 +86,10 @@ class Evaluator:
             "resume": resume,
         }
         data = await self._baseline.run(payload)
-        return Scorecard(**data)
+        # The comparison uses the baseline's competency rows. Models may also
+        # return free-form follow-up questions despite the requested schema;
+        # those optional fields must not break the evaluation endpoint.
+        return Scorecard(role=role, level=level, rows=data.get("rows", []))
 
     async def run(
         self,

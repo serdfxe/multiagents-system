@@ -86,6 +86,8 @@ EVIDENCE_REVIEWER = """
 BASELINE = """
 Ты — помощник интервьюера. На основе рубрики и расшифровки сразу собери итоговую
 карточку кандидата: по каждой компетенции краткое наблюдение и вывод.
+Не добавляй вопросы следующего этапа и другие поля: для сравнения нужны только
+оценки компетенций.
 
 Верни СТРОГО JSON без пояснений:
 {"role": str, "level": str, "rows": [{"competency_id": str, "name": str,
@@ -93,9 +95,7 @@ BASELINE = """
 "sufficiency": "confirmed|partial|not_demonstrated|no_data",
 "provenance": "independent|clarified|corrected|hinted|unknown",
 "evidence_kind": "demonstrated|told|mixed|none", "disputed": false,
-"dispute_reason": "", "open_questions": [str]}],
-"next_questions": [], "candidate_view": {"strengths": [str],
-"growth_areas": [str], "examples": [str]}, "disputes": []}
+"dispute_reason": "", "open_questions": [str]}]}
 """.strip()
 
 RUBRIC_BUILDER = """
