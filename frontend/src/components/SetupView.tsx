@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 
 import { api } from "../api";
-import type { Competency, Interview, Session } from "../types";
+import type { Competency, DemoKind, Interview, Session } from "../types";
 import AnalysisProgress from "./AnalysisProgress";
 import { Spinner } from "./ui";
 
@@ -83,9 +83,9 @@ export default function SetupView({
     }
   };
 
-  const loadDemo = () =>
-    guard("demo", async () => {
-      const d = await api.demoDataset();
+  const loadDemo = (name: DemoKind) =>
+    guard(`demo-${name}`, async () => {
+      const d = await api.demoDataset(name);
       setRole(d.role);
       setLevel(d.level);
       setCompetencies(d.competencies);
@@ -142,13 +142,25 @@ export default function SetupView({
         <div>
           <h2 className="text-lg font-bold">Новый разбор интервью</h2>
           <p className="text-sm text-slate-500">
-            Заполните вакансию, рубрику, расшифровку и резюме — или загрузите готовый
-            пример одним кликом.
+            Заполните вакансию, рубрику, расшифровку и резюме — или выберите готовое демо.
           </p>
         </div>
-        <button className="btn-primary" onClick={loadDemo} disabled={busy !== null}>
-          {busy === "demo" ? <Spinner label="Загрузка" /> : "✨ Загрузить демо"}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            className="btn-ghost"
+            onClick={() => loadDemo("classic_ml")}
+            disabled={busy !== null}
+          >
+            {busy === "demo-classic_ml" ? <Spinner /> : "✨ Демо: Data Scientist"}
+          </button>
+          <button
+            className="btn-ghost"
+            onClick={() => loadDemo("product_middle")}
+            disabled={busy !== null}
+          >
+            {busy === "demo-product_middle" ? <Spinner /> : "✨ Демо: Product Manager"}
+          </button>
+        </div>
       </div>
 
       <section className="card space-y-3 p-6">

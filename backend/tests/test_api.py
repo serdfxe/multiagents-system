@@ -23,6 +23,16 @@ async def test_health(client):
     assert response.json()["status"] == "ok"
 
 
+async def test_demo_datasets(client):
+    ml = await client.get("/api/demo/dataset")
+    product = await client.get("/api/demo/dataset?name=product_middle")
+    assert ml.status_code == product.status_code == 200
+    assert ml.json()["role"] == "Data Scientist (Classic ML)"
+    assert product.json()["role"] == "Product Manager"
+    assert len(product.json()["competencies"]) == 6
+    assert "[06:55] Интервьюер: Подскажу" in product.json()["transcript"]
+
+
 async def test_auth_required():
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as ac:

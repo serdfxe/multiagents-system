@@ -2,6 +2,7 @@ import type {
   ClaimAudit,
   Competency,
   DemoDataset,
+  DemoKind,
   EvaluationResult,
   Health,
   Interview,
@@ -94,7 +95,8 @@ export const api = {
 
   me: () => request<User>("/auth/me"),
 
-  demoDataset: () => request<DemoDataset>("/demo/dataset"),
+  demoDataset: (name: DemoKind) =>
+    request<DemoDataset>(`/demo/dataset?name=${encodeURIComponent(name)}`),
 
   extractFile: (file: File) => upload<{ text: string }>("/extract", file),
 

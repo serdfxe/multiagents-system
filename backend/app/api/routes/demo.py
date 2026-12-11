@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from typing import Literal
 
 from fastapi import APIRouter
 
@@ -19,7 +20,16 @@ async def seed(session: SessionDep, user: CurrentUser) -> SeedResult:
 
 
 @router.get("/dataset", response_model=DemoDataset)
-async def dataset(user: CurrentUser) -> DemoDataset:
+async def dataset(
+    user: CurrentUser,
+    name: Literal["classic_ml", "product_middle"] = "classic_ml",
+) -> DemoDataset:
+    if name == "product_middle":
+        data = json.loads(
+            (_SEED / "demo_product_middle.json").read_text(encoding="utf-8")
+        )
+        return DemoDataset(**data)
+
     rubric = json.loads((_SEED / "rubric_classic_ml.json").read_text(encoding="utf-8"))
     return DemoDataset(
         role=rubric["role"],
