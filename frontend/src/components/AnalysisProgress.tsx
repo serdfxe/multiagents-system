@@ -1,44 +1,24 @@
 import { useEffect, useState } from "react";
 
-const STAGES = [
-  { title: "Аналитик компетенций", hint: "сопоставляет ответы с рубрикой" },
-  { title: "Аналитик интервью", hint: "ищет подсказки и ход решения" },
-  { title: "Ревизор оснований", hint: "проверяет цитаты и выводы" },
-  { title: "Сборка карточки", hint: "формирует итоговую карточку" },
-];
-
 export default function AnalysisProgress() {
   const [elapsed, setElapsed] = useState(0);
 
   useEffect(() => {
-    const timer = setInterval(() => setElapsed((v) => v + 1), 1000);
-    return () => {
-      clearInterval(timer);
-    };
+    const timer = setInterval(() => setElapsed((value) => value + 1), 1000);
+    return () => clearInterval(timer);
   }, []);
 
   return (
-    <div className="card p-6">
-      <div className="flex items-center justify-between">
-        <h3 className="font-bold">Идёт мультиагентный разбор</h3>
-        <span className="text-sm tabular-nums text-slate-400">{elapsed} c</span>
+    <div className="card p-6" role="status">
+      <div className="flex items-center gap-3">
+        <span className="h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-slate-200 border-t-brand-600" />
+        <div>
+          <h2 className="font-semibold">Анализируем интервью</h2>
+          <p className="mt-1 text-sm text-slate-500">
+            Это может занять несколько минут. Прошло {elapsed} с.
+          </p>
+        </div>
       </div>
-      <p className="mt-2 text-sm text-slate-500">
-        Результат появится после завершения всех этапов. Время зависит от длины интервью.
-      </p>
-      <ol className="mt-4 space-y-3">
-        {STAGES.map((stage, index) => (
-          <li key={stage.title} className="flex items-center gap-3">
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-200 text-xs font-bold text-slate-500">
-              {index + 1}
-            </span>
-            <div className="flex-1">
-              <div className="text-sm font-semibold text-slate-600">{stage.title}</div>
-              <div className="text-xs text-slate-400">{stage.hint}</div>
-            </div>
-          </li>
-        ))}
-      </ol>
     </div>
   );
 }

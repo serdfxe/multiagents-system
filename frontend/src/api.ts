@@ -2,7 +2,6 @@ import type {
   ClaimAudit,
   Competency,
   DemoDataset,
-  DemoKind,
   EvaluationResult,
   Health,
   Interview,
@@ -43,6 +42,14 @@ function authHeaders(): Record<string, string> {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
+async function fetchApi(path: string, options?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(`${BASE}${path}`, options);
+  } catch {
+    throw new Error("Не удалось связаться с сервером. Повторите попытку.");
+  }
+}
+
 async function handle<T>(response: Response): Promise<T> {
   if (response.status === 401) {
     setToken(null);
@@ -64,7 +71,7 @@ async function handle<T>(response: Response): Promise<T> {
 }
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(`${BASE}${path}`, {
+  const response = await fetchApi(path, {
     ...options,
     headers: {
       "Content-Type": "application/json",
@@ -78,7 +85,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 async function upload<T>(path: string, file: File): Promise<T> {
   const form = new FormData();
   form.append("file", file);
-  const response = await fetch(`${BASE}${path}`, {
+  const response = await fetchApi(path, {
     method: "POST",
     headers: authHeaders(),
     body: form,
@@ -103,8 +110,7 @@ export const api = {
 
   me: () => request<User>("/auth/me"),
 
-  demoDataset: (name: DemoKind) =>
-    request<DemoDataset>(`/demo/dataset?name=${encodeURIComponent(name)}`),
+  demoDataset: () => request<DemoDataset>("/demo/dataset"),
 
   extractFile: (file: File) => upload<{ text: string }>("/extract", file),
 
@@ -159,7 +165,7 @@ export const api = {
   transcribe: (file: File) => upload<TranscribeResult>("/transcribe", file),
 
   download: async (id: number, kind: "docx" | "md"): Promise<void> => {
-    const response = await fetch(`${BASE}/sessions/${id}/export.${kind}`, {
+    const response = await fetchApi(`/sessions/${id}/export.${kind}`, {
       headers: authHeaders(),
     });
     if (!response.ok) throw new Error(`Ошибка ${response.status}`);

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { api } from "../api";
-import type { EvaluationResult, Health, Interview, Session, User } from "../types";
+import type { EvaluationResult, Interview, Session } from "../types";
 import CandidateView from "./CandidateView";
 import EvaluationView from "./EvaluationView";
 import HistoryView from "./HistoryView";
@@ -21,12 +21,8 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 
 export default function AppShell({
-  user,
-  health,
   onLogout,
 }: {
-  user: User;
-  health: Health | null;
   onLogout: () => void;
 }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -105,17 +101,7 @@ export default function AppShell({
     <div className="min-h-screen">
       <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/80 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-indigo-700 text-sm font-black text-white">
-              IC
-            </div>
-            <div>
-              <div className="text-sm font-extrabold leading-tight">Interview Copilot</div>
-              <div className="text-xs text-slate-400">
-                {health?.llm_provider === "mock" ? "demo" : health?.llm_model}
-              </div>
-            </div>
-          </div>
+          <div className="text-base font-bold tracking-tight text-ink">Interview Copilot</div>
           <div className="flex flex-wrap items-center gap-2">
             <button
               className={mode === "setup" ? "btn-primary" : "btn-ghost"}
@@ -129,15 +115,7 @@ export default function AppShell({
             >
               История
             </button>
-            <div className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-1.5">
-              <span className="text-xs text-slate-500">{user.email}</span>
-              <button
-                className="text-xs font-semibold text-slate-400 hover:text-rose-500"
-                onClick={onLogout}
-              >
-                Выйти
-              </button>
-            </div>
+            <button className="btn-ghost" onClick={onLogout}>Выйти</button>
           </div>
         </div>
       </header>
@@ -159,8 +137,7 @@ export default function AppShell({
           <div className="mx-auto max-w-xl space-y-4">
             <AnalysisProgress />
             <p className="text-center text-sm text-slate-500">
-              Анализ сохранён под номером #{session.id}. Можно уйти со страницы и вернуться
-              к нему через историю.
+              Анализ сохранён. Можно вернуться к нему через историю.
             </p>
           </div>
         ) : session.status === "failed" ? (

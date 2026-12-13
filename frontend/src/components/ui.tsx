@@ -18,7 +18,7 @@ const PROVENANCE: Record<Provenance, string> = {
 const EVIDENCE: Record<EvidenceKind, string> = {
   demonstrated: "продемонстрировано",
   told: "со слов кандидата",
-  mixed: "смешанно",
+  mixed: "часть — со слов",
   none: "",
 };
 
@@ -28,6 +28,7 @@ export function SufficiencyBadge({ value }: { value: Sufficiency }) {
 }
 
 export function ProvenanceTag({ value }: { value: Provenance }) {
+  if (value === "unknown") return null;
   const highlight = value === "hinted";
   return (
     <span

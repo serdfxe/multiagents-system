@@ -24,8 +24,7 @@ export default function CandidateView({ scorecard }: { scorecard: Scorecard }) {
   return (
     <div className="space-y-4">
       <p className="text-sm text-slate-500">
-        Согласованная версия для кандидата: только то, что подтверждено
-        основаниями. Утверждает интервьюер.
+        Черновик обратной связи для кандидата. Проверьте формулировки перед отправкой.
       </p>
       <div className="grid gap-4 md:grid-cols-3">
         <Column title="Сильные стороны" items={view.strengths} tone="text-emerald-600" />

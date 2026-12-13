@@ -25,15 +25,10 @@ async def test_health(client):
 
 async def test_demo_datasets(client):
     ml = await client.get("/api/demo/dataset")
-    product = await client.get("/api/demo/dataset?name=product_middle")
-    edge = await client.get("/api/demo/dataset?name=product_edge")
-    assert ml.status_code == product.status_code == edge.status_code == 200
+    assert ml.status_code == 200
     assert ml.json()["role"] == "Data Scientist (Classic ML)"
-    assert product.json()["role"] == "Product Manager"
-    assert len(product.json()["competencies"]) == 6
-    assert "[06:55] Интервьюер: Подскажу" in product.json()["transcript"]
-    assert "[05:12] Интервьюер: Подскажу" in edge.json()["transcript"]
-    assert len(edge.json()["competencies"]) == 6
+    assert len(ml.json()["competencies"]) > 0
+    assert (await client.get("/api/demo/dataset?name=product_middle")).status_code == 422
 
 
 async def test_auth_required():

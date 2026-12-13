@@ -16,10 +16,16 @@ function formatDate(value: string | null): string {
   });
 }
 
+const STATUS: Record<string, string> = {
+  ready: "Готово",
+  pending: "В работе",
+  failed: "Ошибка анализа",
+};
+
 export default function HistoryView({
   onOpen,
 }: {
-  onOpen: (id: number) => void;
+  onOpen: (id: number) => Promise<void>;
 }) {
   const [items, setItems] = useState<SessionSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -37,7 +43,7 @@ export default function HistoryView({
     load();
   }, []);
 
-  if (error) return (
+  if (error && !items) return (
     <div className="space-y-3">
       <p className="text-sm text-rose-600">Не удалось загрузить историю: {error}</p>
       <button className="btn-ghost" onClick={load}>Повторить</button>
@@ -48,17 +54,15 @@ export default function HistoryView({
   if (items.length === 0) {
     return (
       <div className="card p-8 text-center text-sm text-slate-500">
-        Прогонов пока нет. Запустите первый разбор на вкладке «Новый разбор».
+        Разборов пока нет.
       </div>
     );
   }
 
   return (
     <div className="space-y-3">
-      <p className="text-sm text-slate-500">
-        Все запуски сохраняются. Откройте любой, чтобы посмотреть карточку, версию
-        для кандидата, вопросы и сравнение.
-      </p>
+      <h2 className="text-lg font-semibold">История разборов</h2>
+      {error && <p className="text-sm text-rose-600">{error}</p>}
       {items.map((item) => (
         <button
           key={item.id}
@@ -66,6 +70,8 @@ export default function HistoryView({
             setOpeningId(item.id);
             try {
               await onOpen(item.id);
+            } catch (e) {
+              setError(e instanceof Error ? e.message : String(e));
             } finally {
               setOpeningId(null);
             }
@@ -80,7 +86,7 @@ export default function HistoryView({
             </div>
             <div className="text-sm text-slate-500">{item.title || "—"}</div>
             <div className="mt-1 text-xs text-slate-400">
-              #{item.id} · {item.competencies} компетенций · {formatDate(item.created_at)}
+              {item.competencies} компетенций · {formatDate(item.created_at)}
             </div>
           </div>
           <div className="flex items-center gap-3">
@@ -88,10 +94,12 @@ export default function HistoryView({
               className={`tag ${
                 item.status === "ready"
                   ? "bg-emerald-100 text-emerald-700"
-                  : "bg-slate-200 text-slate-600"
+                  : item.status === "failed"
+                    ? "bg-rose-100 text-rose-700"
+                    : "bg-slate-100 text-slate-600"
               }`}
             >
-              {item.status === "ready" ? "готово" : item.status}
+              {STATUS[item.status] ?? item.status}
             </span>
             {openingId === item.id ? (
               <Spinner />

@@ -41,16 +41,11 @@ export default function AuthView({
           ← на главную
         </button>
         <div className="card p-8">
-          <div className="mb-6 flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-indigo-700 font-black text-white">
-              IC
-            </div>
-            <div>
-              <h1 className="text-lg font-extrabold">
-                {register ? "Регистрация" : "Вход"}
-              </h1>
-              <p className="text-sm text-slate-400">Interview Copilot</p>
-            </div>
+          <div className="mb-6">
+            <p className="text-sm font-semibold text-slate-500">Interview Copilot</p>
+            <h1 className="mt-1 text-xl font-semibold">
+              {register ? "Регистрация" : "Вход"}
+            </h1>
           </div>
 
           <div className="space-y-3">

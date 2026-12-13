@@ -1,72 +1,48 @@
-import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
-
 import type { Scorecard } from "../types";
 
 const SUFFICIENCY = [
-  { key: "confirmed", label: "Подтверждено", color: "#10b981" },
-  { key: "partial", label: "Частично", color: "#f59e0b" },
-  { key: "not_demonstrated", label: "Не раскрыто", color: "#94a3b8" },
-  { key: "no_data", label: "Данных нет", color: "#38bdf8" },
-];
-
-function Stat({ value, label, tone }: { value: number; label: string; tone: string }) {
-  return (
-    <div className="rounded-xl bg-slate-50 px-4 py-3">
-      <div className={`text-2xl font-black ${tone}`}>{value}</div>
-      <div className="text-xs text-slate-500">{label}</div>
-    </div>
-  );
-}
+  { key: "confirmed", label: "Подтверждено", color: "bg-emerald-500" },
+  { key: "partial", label: "Частично", color: "bg-amber-500" },
+  { key: "not_demonstrated", label: "Не раскрыто", color: "bg-slate-400" },
+  { key: "no_data", label: "Данных нет", color: "bg-sky-500" },
+] as const;
 
 export default function ScorecardSummary({ scorecard }: { scorecard: Scorecard }) {
   const rows = scorecard.rows;
-  const counts = SUFFICIENCY.map((s) => ({
-    ...s,
-    value: rows.filter((r) => r.sufficiency === s.key).length,
+  const counts = SUFFICIENCY.map((item) => ({
+    ...item,
+    value: rows.filter((row) => row.sufficiency === item.key).length,
   }));
-  const data = counts.filter((c) => c.value > 0);
-  const disputed = rows.filter((r) => r.disputed).length;
-  const hinted = rows.filter((r) => r.provenance === "hinted").length;
+  const disputed = rows.filter((row) => row.disputed).length;
+  const hinted = rows.filter((row) => row.provenance === "hinted").length;
 
   return (
     <div className="card p-6">
-      <div className="grid items-center gap-6 md:grid-cols-[180px_1fr]">
-        <div className="relative h-[160px]">
-          <ResponsiveContainer width="100%" height="100%">
-            <PieChart>
-              <Pie
-                data={data}
-                dataKey="value"
-                innerRadius={52}
-                outerRadius={74}
-                paddingAngle={2}
-                stroke="none"
-              >
-                {data.map((d) => (
-                  <Cell key={d.key} fill={d.color} />
-                ))}
-              </Pie>
-            </PieChart>
-          </ResponsiveContainer>
-          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-            <span className="text-2xl font-black">{rows.length}</span>
-            <span className="text-xs text-slate-400">компетенций</span>
-          </div>
+      <h2 className="text-base font-semibold">Итоги по компетенциям</h2>
+      <p className="mt-1 text-sm text-slate-500">Компетенций: {rows.length}</p>
+      {rows.length > 0 && (
+        <div className="mt-5 flex h-2 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
+          {counts.filter((item) => item.value > 0).map((item) => (
+            <div key={item.key} className={item.color} style={{ width: `${item.value / rows.length * 100}%` }} />
+          ))}
         </div>
-
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Stat value={counts[0].value} label="Подтверждено" tone="text-emerald-600" />
-            <Stat value={counts[1].value} label="Частично" tone="text-amber-600" />
-            <Stat value={counts[2].value} label="Не раскрыто" tone="text-slate-500" />
-            <Stat value={counts[3].value} label="Данных нет" tone="text-sky-600" />
+      )}
+      <div className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+        {counts.map((item) => (
+          <div key={item.key} className="flex items-center gap-2">
+            <span className={`h-2 w-2 shrink-0 rounded-full ${item.color}`} />
+            <span className="text-slate-600">{item.label}</span>
+            <span className="font-semibold tabular-nums">{item.value}</span>
           </div>
-          <div className="flex flex-wrap gap-3 text-xs text-slate-500">
-            <span>Из них после подсказки: {hinted}</span>
-            <span>Помечено спорными: {disputed}</span>
-          </div>
-        </div>
+        ))}
       </div>
+      {(hinted > 0 || disputed > 0) && (
+        <p className="mt-4 text-xs text-slate-500">
+          {hinted > 0 && `После подсказки: ${hinted}`}
+          {hinted > 0 && disputed > 0 && " · "}
+          {disputed > 0 && `Спорных выводов: ${disputed}`}
+        </p>
+      )}
     </div>
   );
 }

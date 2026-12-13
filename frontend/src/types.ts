@@ -15,8 +15,6 @@ export interface Competency {
   keywords: string[];
 }
 
-export type DemoKind = "classic_ml" | "product_middle" | "product_edge";
-
 export interface Rubric {
   id: number;
   role: string;

@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 
 import { api } from "../api";
-import type { Competency, DemoKind, Interview, Session } from "../types";
+import type { Competency, Interview, Session } from "../types";
 import AnalysisProgress from "./AnalysisProgress";
 import { Spinner } from "./ui";
 
@@ -89,9 +89,9 @@ export default function SetupView({
     }
   };
 
-  const loadDemo = (name: DemoKind) =>
-    guard(`demo-${name}`, async () => {
-      const d = await api.demoDataset(name);
+  const loadDemo = () =>
+    guard("demo", async () => {
+      const d = await api.demoDataset();
       setRole(d.role);
       setLevel(d.level);
       setCompetencies(d.competencies);
@@ -150,32 +150,12 @@ export default function SetupView({
         <div>
           <h2 className="text-lg font-bold">Новый разбор интервью</h2>
           <p className="text-sm text-slate-500">
-            Заполните вакансию, рубрику, расшифровку и резюме — или выберите готовое демо.
+            Добавьте рубрику и расшифровку. Вакансия и резюме помогут уточнить контекст.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            className="btn-ghost"
-            onClick={() => loadDemo("classic_ml")}
-            disabled={busy !== null}
-          >
-            {busy === "demo-classic_ml" ? <Spinner /> : "✨ Демо: Data Scientist"}
-          </button>
-          <button
-            className="btn-ghost"
-            onClick={() => loadDemo("product_middle")}
-            disabled={busy !== null}
-          >
-            {busy === "demo-product_middle" ? <Spinner /> : "✨ Демо: Product Manager"}
-          </button>
-          <button
-            className="btn-ghost"
-            onClick={() => loadDemo("product_edge")}
-            disabled={busy !== null}
-          >
-            {busy === "demo-product_edge" ? <Spinner /> : "🧪 Кейс: сложное интервью PM"}
-          </button>
-        </div>
+        <button className="btn-ghost" onClick={loadDemo} disabled={busy !== null}>
+          {busy === "demo" ? <Spinner label="Загружаем" /> : "Загрузить демо Data Scientist"}
+        </button>
       </div>
 
       <section className="card space-y-3 p-6">
@@ -203,8 +183,7 @@ export default function SetupView({
           </div>
         </div>
         <p className="text-sm text-slate-500">
-          Вставьте описание вакансии или загрузите файл — система сама предложит
-          рубрику компетенций, её можно отредактировать ниже.
+          Если есть описание вакансии, по нему можно составить черновик рубрики.
         </p>
         <textarea
           className="input"
@@ -217,18 +196,15 @@ export default function SetupView({
 
       <section className="card space-y-4 p-6">
         <h3 className="text-base font-bold">2. Рубрика роли</h3>
-        <p className="rounded-xl bg-brand-50 p-3 text-sm text-slate-600">
-          <b>Роль</b> и <b>уровень</b> — какую позицию закрываете. <b>Компетенция</b> —
-          отдельный навык, который проверяете. Для каждой: короткое описание, признаки
-          хорошего ответа и ключевые слова, по которым система находит тему в
-          расшифровке.
+        <p className="text-sm text-slate-500">
+          Укажите, какие компетенции проверяются на этом интервью.
         </p>
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="label">Роль</label>
             <input
               className="input"
-              placeholder="например, Data Scientist"
+              placeholder="Например, Data Scientist"
               value={role}
               onChange={(e) => setRole(e.target.value)}
             />
@@ -237,7 +213,7 @@ export default function SetupView({
             <label className="label">Уровень</label>
             <input
               className="input"
-              placeholder="например, middle"
+              placeholder="Например, middle"
               value={level}
               onChange={(e) => setLevel(e.target.value)}
             />
@@ -263,7 +239,7 @@ export default function SetupView({
               <label className="label">Название</label>
               <input
                 className="input"
-                placeholder="например, Валидация и метрики"
+                placeholder="Название компетенции"
                 value={comp.name}
                 onChange={(e) => update(index, { name: e.target.value })}
               />
@@ -271,14 +247,14 @@ export default function SetupView({
               <textarea
                 className="input"
                 rows={2}
-                placeholder="что именно проверяем в этой компетенции"
+                placeholder="Что проверяем"
                 value={comp.description}
                 onChange={(e) => update(index, { description: e.target.value })}
               />
               <label className="label mt-2">Ключевые слова (через запятую)</label>
               <input
                 className="input"
-                placeholder="кросс-валидация, roc-auc, переобучение"
+                placeholder="Слова и фразы из ответов"
                 value={comp.keywords.join(", ")}
                 onChange={(e) =>
                   update(index, {
@@ -293,7 +269,7 @@ export default function SetupView({
               <textarea
                 className="input"
                 rows={2}
-                placeholder={"предлагает baseline\nиспользует отложенную выборку"}
+                placeholder={"Предлагает способ проверки\nОбъясняет выбор метрики"}
                 value={comp.good_signals.join("\n")}
                 onChange={(e) =>
                   update(index, {
@@ -374,13 +350,13 @@ export default function SetupView({
           <label className="label">Имя кандидата в расшифровке (если указаны имена)</label>
           <input
             className="input"
-            placeholder={nameFromResume(resume) || "например, Pavel Voronin"}
+            placeholder={nameFromResume(resume) || "Имя и фамилия кандидата"}
             value={candidateName}
             onChange={(e) => setCandidateName(e.target.value)}
           />
           <p className="mt-1 text-xs text-slate-500">
-            Если оставить пустым, возьмём имя из первой строки резюме. Это помогает
-            отличить кандидата от интервьюера в расшифровке вида «00:00 Имя Фамилия».
+            Нужно только для расшифровок, где реплики подписаны именами. Если имя есть
+            в первой строке резюме, поле можно не заполнять.
           </p>
         </div>
       </section>
@@ -401,8 +377,7 @@ export default function SetupView({
           />
         </div>
         <p className="text-sm text-slate-500">
-          Резюме учитывается как заявленный опыт: система отделит его от того, что
-          кандидат реально продемонстрировал на интервью.
+          Резюме служит контекстом. Выводы по компетенциям должны опираться на интервью.
         </p>
         <textarea
           className="input"

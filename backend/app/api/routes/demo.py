@@ -22,20 +22,14 @@ async def seed(session: SessionDep, user: CurrentUser) -> SeedResult:
 @router.get("/dataset", response_model=DemoDataset)
 async def dataset(
     user: CurrentUser,
-    name: Literal["classic_ml", "product_middle", "product_edge"] = "classic_ml",
+    name: Literal["classic_ml"] = "classic_ml",
 ) -> DemoDataset:
-    if name in ("product_middle", "product_edge"):
-        data = json.loads(
-            (_SEED / f"demo_{name}.json").read_text(encoding="utf-8")
-        )
-        return DemoDataset(**data)
-
     rubric = json.loads((_SEED / "rubric_classic_ml.json").read_text(encoding="utf-8"))
     return DemoDataset(
         role=rubric["role"],
         level=rubric["level"],
         competencies=[Competency(**c) for c in rubric["competencies"]],
-        title="МОК по classic ML (middle Data Science)",
+        title="Демо-интервью: Data Scientist",
         transcript=(_SEED / "interview_classic_ml.txt").read_text(encoding="utf-8"),
         resume=(_SEED / "resume_demo.txt").read_text(encoding="utf-8"),
         vacancy=(_SEED / "vacancy_classic_ml.txt").read_text(encoding="utf-8"),

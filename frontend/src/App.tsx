@@ -4,20 +4,18 @@ import { api, getToken, setToken, setUnauthorizedHandler } from "./api";
 import AppShell from "./components/AppShell";
 import AuthView from "./components/AuthView";
 import Landing from "./components/Landing";
-import type { Health, User } from "./types";
+import type { User } from "./types";
 
 type Route = "landing" | "auth" | "app";
 
 export default function App() {
   const [route, setRoute] = useState<Route>("landing");
   const [user, setUser] = useState<User | null>(null);
-  const [health, setHealth] = useState<Health | null>(null);
   const [ready, setReady] = useState(false);
   const [startupError, setStartupError] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
-    api.health().then(setHealth).catch(() => undefined);
     setUnauthorizedHandler(() => {
       setUser(null);
       setRoute("auth");
@@ -59,8 +57,6 @@ export default function App() {
   if (route === "app" && user) {
     return (
       <AppShell
-        user={user}
-        health={health}
         onLogout={() => {
           setToken(null);
           setUser(null);

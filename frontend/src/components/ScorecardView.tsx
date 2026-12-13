@@ -81,34 +81,47 @@ function RowCard({
   const [conclusion, setConclusion] = useState(row.conclusion);
   const [reason, setReason] = useState("");
   const [showDispute, setShowDispute] = useState(false);
+  const [showTools, setShowTools] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [claim, setClaim] = useState("");
   const [audit, setAudit] = useState<ClaimAudit | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const save = async () => {
+    setError(null);
     setBusy("save");
     try {
       onUpdate(await api.editConclusion(sessionId, row.competency_id, conclusion));
+      setEditing(false);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(null);
     }
   };
 
   const dispute = async () => {
+    setError(null);
     setBusy("dispute");
     try {
       onUpdate(await api.dispute(sessionId, row.competency_id, reason));
       setShowDispute(false);
       setReason("");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(null);
     }
   };
 
   const runAudit = async () => {
+    setError(null);
     setBusy("audit");
     try {
       setAudit(await api.audit(sessionId, row.competency_id, claim));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(null);
     }
@@ -135,13 +148,28 @@ function RowCard({
 
       {row.disputed && (
         <div className="mt-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
-          ⚠ Спорный вывод: {row.dispute_reason}
+          <strong>Спорный вывод.</strong> {row.dispute_reason}
         </div>
       )}
 
       <div className="mt-4">
-        <label className="label">Вывод (можно отредактировать)</label>
-        <AutoTextarea value={conclusion} onChange={setConclusion} />
+        <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Вывод</div>
+        {editing ? (
+          <div className="mt-2 space-y-2">
+            <AutoTextarea value={conclusion} onChange={setConclusion} />
+            <div className="flex gap-2">
+              <button className="btn-primary" onClick={save} disabled={busy !== null || !conclusion.trim() || conclusion === row.conclusion}>
+                {busy === "save" ? <Spinner /> : "Сохранить"}
+              </button>
+              <button className="btn-ghost" onClick={() => {
+                setConclusion(row.conclusion);
+                setEditing(false);
+              }}>Отмена</button>
+            </div>
+          </div>
+        ) : (
+          <p className="mt-2 text-sm leading-relaxed text-ink">{row.conclusion || "Вывод не сформирован"}</p>
+        )}
       </div>
 
       {row.open_questions.length > 0 && (
@@ -152,64 +180,55 @@ function RowCard({
         </ul>
       )}
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        <button
-          className="btn-primary"
-          onClick={save}
-          disabled={busy !== null || conclusion === row.conclusion}
-        >
-          {busy === "save" ? <Spinner /> : "Сохранить вывод"}
-        </button>
-        <button className="btn-ghost" onClick={() => setShowDispute((v) => !v)}>
-          Оспорить интерпретацию
-        </button>
-      </div>
+      <button className="mt-4 text-sm font-medium text-brand-700 hover:underline" onClick={() => setShowTools((v) => !v)}>
+        {showTools ? "Скрыть действия" : "Редактировать или проверить вывод"}
+      </button>
 
-      {showDispute && (
-        <div className="mt-3 space-y-2">
-          <textarea
-            className="input"
-            rows={2}
-            placeholder="Почему вывод спорный?"
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-          />
-          <button className="btn-ghost" onClick={dispute} disabled={busy !== null}>
-            {busy === "dispute" ? <Spinner /> : "Пометить спорным"}
-          </button>
+      {showTools && (
+        <div className="mt-3 space-y-4 border-t border-slate-100 pt-4">
+          {!editing && (
+            <div className="flex flex-wrap gap-2">
+              <button className="btn-ghost" onClick={() => setEditing(true)}>Изменить вывод</button>
+              <button className="btn-ghost" onClick={() => setShowDispute((v) => !v)}>Пометить спорным</button>
+            </div>
+          )}
+          {showDispute && !editing && (
+            <div className="space-y-2">
+              <textarea
+                className="input"
+                rows={2}
+                placeholder="Почему вывод спорный?"
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+              />
+              <button className="btn-ghost" onClick={dispute} disabled={busy !== null || !reason.trim()}>
+                {busy === "dispute" ? <Spinner /> : "Пометить спорным"}
+              </button>
+            </div>
+          )}
+          <div className="rounded-xl bg-slate-50 p-3">
+            <label className="label">Проверить вывод интервьюера</label>
+            <div className="flex gap-2">
+              <input
+                className="input"
+                placeholder="Введите вывод для проверки"
+                value={claim}
+                onChange={(e) => setClaim(e.target.value)}
+              />
+              <button className="btn-ghost shrink-0" onClick={runAudit} disabled={busy !== null || !claim.trim()}>
+                {busy === "audit" ? <Spinner /> : "Проверить"}
+              </button>
+            </div>
+            {audit && (
+              <div className={`mt-2 rounded-lg p-3 text-sm ${audit.supported ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>
+                {audit.supported ? "Подтверждается эпизодами. " : "Недостаточно оснований. "}
+                {audit.suggestion}
+              </div>
+            )}
+          </div>
         </div>
       )}
-
-      <div className="mt-4 rounded-xl bg-slate-50 p-3">
-        <label className="label">Аудит вывода интервьюера</label>
-        <div className="flex gap-2">
-          <input
-            className="input"
-            placeholder="напр. слабый system design"
-            value={claim}
-            onChange={(e) => setClaim(e.target.value)}
-          />
-          <button
-            className="btn-ghost shrink-0"
-            onClick={runAudit}
-            disabled={busy !== null || !claim.trim()}
-          >
-            {busy === "audit" ? <Spinner /> : "Проверить"}
-          </button>
-        </div>
-        {audit && (
-          <div
-            className={`mt-2 rounded-lg p-3 text-sm ${
-              audit.supported
-                ? "bg-emerald-50 text-emerald-700"
-                : "bg-amber-50 text-amber-700"
-            }`}
-          >
-            {audit.supported ? "Подтверждается эпизодами. " : "Недостаточно оснований. "}
-            {audit.suggestion}
-          </div>
-        )}
-      </div>
+      {error && <p className="mt-3 text-sm text-rose-600">{error}</p>}
     </div>
   );
 }

@@ -4,14 +4,14 @@ export default function NextQuestionsView({ scorecard }: { scorecard: Scorecard 
   if (scorecard.next_questions.length === 0) {
     return (
       <p className="text-sm text-slate-500">
-        Пробелов не осталось — все компетенции закрыты.
+        Вопросы для следующего этапа не сформированы.
       </p>
     );
   }
   return (
     <div className="space-y-4">
       <p className="text-sm text-slate-500">
-        Вопросы для следующего этапа — по одному на каждый пробел.
+        Вопросы по темам, которые стоит уточнить на следующем этапе.
       </p>
       {scorecard.next_questions.map((item, i) => (
         <div key={i} className="card p-5">
